@@ -1,0 +1,581 @@
+{
+  "datasets": [
+    {
+      "name": "71002697",
+      "displayName": "ds_kpis_generales",
+      "queryLines": [
+        "SELECT\r\n",
+        "    COUNT(claim_id) AS total_siniestros,\r\n",
+        "    ROUND(SUM(monto_reclamado_cop) / 1e6, 2) AS monto_total_millones_cop,\r\n",
+        "    ROUND(AVG(monto_reclamado_cop) / 1e6, 2) AS severidad_promedio_millones_cop,\r\n",
+        "    ROUND(100.0 * SUM(CASE WHEN es_dia_lluvioso THEN 1 ELSE 0 END) / COUNT(claim_id), 1) AS pct_siniestros_en_lluvia,\r\n",
+        "    ROUND(100.0 * SUM(CASE WHEN es_reporte_tardio THEN 1 ELSE 0 END) / COUNT(claim_id), 1) AS pct_reportes_tardios,\r\n",
+        "    ROUND(100.0 * SUM(CASE WHEN flag_telefono_compartido THEN 1 ELSE 0 END) / COUNT(claim_id), 1) AS pct_telefono_compartido\r\n",
+        "FROM workspace.gold.fact_siniestros"
+      ]
+    },
+    {
+      "name": "f878c99e",
+      "displayName": "ds_riesgo_clima_vista",
+      "queryLines": [
+        "SELECT *\r\n",
+        "FROM workspace.gold.vw_riesgo_siniestros_clima"
+      ]
+    },
+    {
+      "name": "bed1ba11",
+      "displayName": "ds_tendencia_mensual",
+      "queryLines": [
+        "SELECT\r\n",
+        "    DATE_TRUNC('MONTH', fecha_ocurrencia) AS mes_ocurrencia,\r\n",
+        "    es_dia_lluvioso,\r\n",
+        "    COUNT(claim_id) AS total_siniestros,\r\n",
+        "    ROUND(AVG(monto_reclamado_cop), 0) AS severidad_promedio_cop\r\n",
+        "FROM workspace.gold.fact_siniestros\r\n",
+        "GROUP BY 1, 2\r\n",
+        "ORDER BY 1"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "265ad833",
+      "displayName": "Resumen de Riesgo",
+      "layout": [
+        {
+          "widget": {
+            "name": "total-siniestros",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71002697",
+                  "fields": [
+                    {
+                      "name": "sum(total_siniestros)",
+                      "expression": "SUM(`total_siniestros`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Siniestros",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_siniestros)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "monto-total-millones-cop",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71002697",
+                  "fields": [
+                    {
+                      "name": "sum(monto_total_millones_cop)",
+                      "expression": "SUM(`monto_total_millones_cop`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Monto total reclamado (Millones COP)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(monto_total_millones_cop)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "COP",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "siniestros-en-lluvia",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71002697",
+                  "fields": [
+                    {
+                      "name": "sum(pct_siniestros_en_lluvia)",
+                      "expression": "SUM(`pct_siniestros_en_lluvia`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Porcentaje de siniestros en días de lluvia",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(pct_siniestros_en_lluvia)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }}"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "telefonos-compartidos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71002697",
+                  "fields": [
+                    {
+                      "name": "sum(pct_telefono_compartido)",
+                      "expression": "SUM(`pct_telefono_compartido`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Porcentaje de Telefonos compartidos",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(pct_telefono_compartido)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    },
+                    "significantFigures": {
+                      "type": "all"
+                    },
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "clima-vs-riesgo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f878c99e",
+                  "fields": [
+                    {
+                      "name": "tipo_siniestro",
+                      "expression": "`tipo_siniestro`"
+                    },
+                    {
+                      "name": "categoria_lluvia",
+                      "expression": "`categoria_lluvia`"
+                    },
+                    {
+                      "name": "sum(total_siniestros)",
+                      "expression": "SUM(`total_siniestros`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Clima vs Riesgo",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "stack"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "categoria_lluvia",
+                  "axis": {
+                    "title": "Categoria Lluvia",
+                    "labelAngle": 45
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_siniestros)",
+                  "axis": {
+                    "title": "Total siniestros"
+                  },
+                  "scale": {
+                    "type": "quantitative",
+                    "reverse": false
+                  }
+                },
+                "color": {
+                  "fieldName": "tipo_siniestro",
+                  "legend": {
+                    "position": "top"
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "monto-reclamado-por-ciudad",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f878c99e",
+                  "fields": [
+                    {
+                      "name": "ciudad_ocurrencia",
+                      "expression": "`ciudad_ocurrencia`"
+                    },
+                    {
+                      "name": "sum(monto_total_reclamado_cop)",
+                      "expression": "SUM(`monto_total_reclamado_cop`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Monto reclamado por Ciudad",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ciudad_ocurrencia",
+                  "axis": {
+                    "title": "Ciudad de ocurrencia"
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(monto_total_reclamado_cop)",
+                  "axis": {
+                    "title": "Monto total reclamado (COP)"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "ciudad_ocurrencia",
+                  "legend": {
+                    "hide": true
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "tendencia-mensual",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bed1ba11",
+                  "fields": [
+                    {
+                      "name": "es_dia_lluvioso",
+                      "expression": "`es_dia_lluvioso`"
+                    },
+                    {
+                      "name": "monthly(mes_ocurrencia)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `mes_ocurrencia`)"
+                    },
+                    {
+                      "name": "sum(total_siniestros)",
+                      "expression": "SUM(`total_siniestros`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Tendencia mensual",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(mes_ocurrencia)",
+                  "axis": {
+                    "title": "Mes de ocurrencia"
+                  },
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_siniestros)",
+                  "axis": {
+                    "title": "Total siniestros"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "es_dia_lluvioso",
+                  "legend": {
+                    "title": "Es día lluvioso"
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla-operativa",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f878c99e",
+                  "fields": [
+                    {
+                      "name": "ciudad_ocurrencia",
+                      "expression": "`ciudad_ocurrencia`"
+                    },
+                    {
+                      "name": "convenio_taller",
+                      "expression": "`convenio_taller`"
+                    },
+                    {
+                      "name": "canal_venta",
+                      "expression": "`canal_venta`"
+                    },
+                    {
+                      "name": "total_siniestros",
+                      "expression": "`total_siniestros`"
+                    },
+                    {
+                      "name": "severidad_promedio_cop",
+                      "expression": "`severidad_promedio_cop`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Tabla operativa",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "ciudad_ocurrencia"
+                  },
+                  {
+                    "fieldName": "convenio_taller"
+                  },
+                  {
+                    "fieldName": "canal_venta"
+                  },
+                  {
+                    "fieldName": "total_siniestros"
+                  },
+                  {
+                    "fieldName": "severidad_promedio_cop"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
